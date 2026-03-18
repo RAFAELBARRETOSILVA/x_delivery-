@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X-DELIVERY | Painel da Loja</title>
+
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<!-- CSS -->
+<link rel="stylesheet" href="../css/painel-loja.css">
+</head>
+
+<body>
+
+<div class="container-painel">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="perfil">
+            <img id="fotoPerfil" src="../img/perfil.png" alt="Perfil">
+            <div id="relogio-digital">00:00:00</div>
+            <h3 id="nomeFantasia">Carregando...</h3>
+            <span id="saldoCredito">Créditos: R$ 0,00</span>
+            <div class="status-box">
+                <small>Status: <strong id="statusLoja">Offline</strong></small>
+            </div>
+            <div class="btn-group-vertical">
+                <button id="btnOnline" class="btn-on">FICAR ONLINE</button>
+                <button id="btnOffline" class="btn-off" disabled>FICAR OFFLINE</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="painel-xdelivery">
+
+        <!-- MENU -->
+        <nav class="menu-superior">
+            <ul class="menu-abas">
+                <li class="active" data-tab="abaMapa">Painel Operacional</li>
+                <li data-tab="abaMontarEntrega">Montar Entrega</li>
+                <li data-tab="abaComprarCredito">Financeiro</li>
+            </ul>
+        </nav>
+
+        <!-- ABA MAPA -->
+        <section class="tab-content active" id="abaMapa">
+            <div class="mapa-container">
+                <div id="map"></div>
+            </div>
+
+            <div id="containerPedidosRecentes">
+                <div class="header-lista">
+                    <h3><i class="fas fa-motorcycle"></i> ENTREGAS ATIVAS</h3>
+                    <span id="contadorPedidos" class="badge-neon">0 Pedidos</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="x-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>CLIENTE</th>
+                                <th>DESTINO</th>
+                                <th>VALOR</th>
+                                <th>STATUS</th>
+                                <th style="text-align:right;">AÇÃO</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listaPedidosMapa">
+                            <tr>
+                                <td colspan="6" style="text-align:center; color:#444; padding:40px;">
+                                    Aguardando novos pedidos...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA MONTAR ENTREGA -->
+        <section class="tab-content" id="abaMontarEntrega">
+            <div id="overlayOffline" class="overlay-lock">
+                <div class="lock-message">
+                    <i class="fas fa-lock"></i>
+                    <p>Fique ONLINE para realizar entregas</p>
+                </div>
+            </div>
+
+            <div class="form-container glass">
+                <h3><i class="fas fa-box-open"></i> Nova Entrega</h3>
+                <div id="listaDeEntregasAgrupadas">
+                    <div class="formPedido glass">
+                        <div class="pedido-header"><span>Entrega #1</span></div>
+                        <div class="input-group-row">
+                            <input type="text" name="nome_cliente[]" placeholder="Nome do Cliente" class="field-entrega" required>
+                            <input type="text" name="telefone[]" placeholder="Telefone" class="field-entrega">
+                        </div>
+                        <div class="input-group-row">
+                            <input type="text" name="cep[]" placeholder="CEP" class="cep-field field-entrega" required>
+                            <input type="text" name="endereco[]" placeholder="Rua" class="input-endereco field-entrega" required>
+                            <input type="text" name="bairro[]" placeholder="Bairro" class="field-entrega" required>
+                            <input type="text" name="cidade[]" placeholder="Cidade" class="field-entrega" required>
+                            <input type="text" name="numero[]" placeholder="Nº" class="field-entrega" style="width:80px;">
+                        </div>
+                        <div class="input-group-row">
+                            <select name="tipo_pagamento[]" class="tipo_pagamento field-entrega" required>
+                                <option value="">Forma de Pagamento</option>
+                                <option value="dinheiro">Dinheiro (+ Volta R$ 3,00)</option>
+                                <option value="cartao">Cartão (+ Volta R$ 3,00)</option>
+                                <option value="online">Pago Online / PIX (Sem Volta)</option>
+                            </select>
+                            <input type="number" name="valor_pedido[]" placeholder="Valor Pedido R$" class="field-entrega valor-pedido" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions-multi">
+                    <button type="button" id="btnAdicionarOutraEntrega" class="btn-blue field-entrega">
+                        <i class="fas fa-plus-circle"></i> ADICIONAR ENTREGA
+                    </button>
+                    <div class="resumo-chamado glass">
+                        <div class="total-info"><span>Total Taxas:</span><strong id="totalTaxasGeral">R$ 0,00</strong></div>
+                        <button type="button" id="btnFinalizarChamado" class="btn-green field-entrega">
+                            <i class="fas fa-check-double"></i> CHAMAR MOTOBOY
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA FINANCEIRO -->
+        <section class="tab-content" id="abaComprarCredito">
+            <div class="form-container glass">
+                <h3><i class="fas fa-wallet"></i> Financeiro</h3>
+                <div class="pagamento-opcoes">
+                    <button class="btn-pix btn-green btn-pix-style" id="abrirFormPix"><i class="fab fa-pix"></i> PIX</button>
+                    <button class="btn-boleto btn-green btn-boleto-style"><i class="fas fa-barcode"></i> Boleto</button>
+                </div>
+                
+                <div id="areaCompraCredito" style="display:none; margin-top:20px;" class="formPedido glass">
+                    <h4 style="color: var(--neon); margin-bottom:15px;">Solicitar Recarga</h4>
+                    <div class="input-group-row">
+                        <div style="flex:1">
+                            <label><small>Solicitante:</small></label>
+                            <input type="text" id="solicitanteCredito" readonly style="background:#111;">
+                        </div>
+                        <div style="flex:1">
+                            <label><small>Valor (Mínimo R$ 50,00):</small></label>
+                            <input type="number" id="valorInputCredito" placeholder="0,00" min="50">
+                        </div>
+                    </div>
+                    <div class="input-group-row" style="margin-top:10px;">
+                        <button type="button" class="btn-green" style="width:100%;" onclick="gerarPix()">GERAR QR CODE PIX</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer style="text-align:center; padding:20px; color:#666; font-size:12px; margin-top:auto;">
+            Copyright © 2026 - X-Delivery
+        </footer>
+
+    </main>
+</div>
+
+<!-- CHAT FIXO -->
+<div class="chat-fixo-min" id="btnAbrirChat"><i class="fas fa-comment-dots"></i></div>
+<div class="chat-fixo" id="chatFixo" style="display:none;">
+    <div class="chat-header">
+        <span>Chat Loja</span>
+        <button id="btnFecharChat"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="chat-conteudo" id="chatConteudo"></div>
+    <div class="chat-footer">
+        <input type="text" id="mensagemInput" placeholder="Digite sua mensagem...">
+        <button id="btnEnviarMensagem"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<!-- JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../js/painel_loja.js"></script>
+
+<script>
+// RELÓGIO
+function atualizarRelogio() {
+    const agora = new Date();
+    const display = document.getElementById('relogio-digital');
+    if(display) display.innerText = agora.toLocaleTimeString('pt-BR', { hour12:false });
+}
+setInterval(atualizarRelogio, 1000);
+atualizarRelogio();
+
+// ABAS
+const abas = document.querySelectorAll('.menu-abas li');
+const conteudos = document.querySelectorAll('.tab-content');
+abas.forEach(aba => {
+    aba.addEventListener('click', () => {
+        abas.forEach(a => a.classList.remove('active'));
+        aba.classList.add('active');
+        const tab = aba.dataset.tab;
+        conteudos.forEach(c => c.id === tab ? c.classList.add('active') : c.classList.remove('active'));
+    });
+});
+
+// ONLINE/OFFLINE
+const btnOnline = document.getElementById('btnOnline');
+const btnOffline = document.getElementById('btnOffline');
+const status = document.getElementById('statusLoja');
+btnOnline.addEventListener('click', () => { status.innerText="Online"; btnOnline.disabled=true; btnOffline.disabled=false; });
+btnOffline.addEventListener('click', () => { status.innerText="Offline"; btnOnline.disabled=false; btnOffline.disabled=true; });
+
+// MAPA
+const map = L.map('map').setView([-23.55052, -46.633308], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'&copy; OpenStreetMap' }).addTo(map);
+L.marker([-23.55052, -46.633308]).addTo(map).bindPopup('Loja X-Delivery').openPopup();
+
+// MONTAR ENTREGA - LIMITE 2 ENTREGAS
+const btnAdicionarOutraEntrega = document.getElementById('btnAdicionarOutraEntrega');
+const listaDeEntregasAgrupadas = document.getElementById('listaDeEntregasAgrupadas');
+let contadorEntregas = 1;
+
+btnAdicionarOutraEntrega.addEventListener('click', () => {
+    if(contadorEntregas >= 2){
+        alert('O limite máximo é de 2 entregas!');
+        return;
+    }
+    contadorEntregas++;
+    const entregaNova = document.createElement('div');
+    entregaNova.classList.add('formPedido', 'glass');
+    entregaNova.innerHTML = `
+        <div class="pedido-header"><span>Entrega #${contadorEntregas}</span></div>
+        <div class="input-group-row">
+            <input type="text" name="nome_cliente[]" placeholder="Nome do Cliente" class="field-entrega" required>
+            <input type="text" name="telefone[]" placeholder="Telefone" class="field-entrega">
+        </div>
+        <div class="input-group-row">
+            <input type="text" name="cep[]" placeholder="CEP" class="cep-field field-entrega" required>
+            <input type="text" name="endereco[]" placeholder="Rua" class="input-endereco field-entrega" required>
+            <input type="text" name="bairro[]" placeholder="Bairro" class="field-entrega" required>
+            <input type="text" name="cidade[]" placeholder="Cidade" class="field-entrega" required>
+            <input type="text" name="numero[]" placeholder="Nº" class="field-entrega" style="width:80px;">
+        </div>
+        <div class="input-group-row">
+            <select name="tipo_pagamento[]" class="tipo_pagamento field-entrega" required>
+                <option value="">Forma de Pagamento</option>
+                <option value="dinheiro">Dinheiro (+ Volta R$ 3,00)</option>
+                <option value="cartao">Cartão (+ Volta R$ 3,00)</option>
+                <option value="online">Pago Online / PIX (Sem Volta)</option>
+            </select>
+            <input type="number" name="valor_pedido[]" placeholder="Valor Pedido R$" class="field-entrega valor-pedido" required>
+        </div>
+    `;
+    listaDeEntregasAgrupadas.appendChild(entregaNova);
+
+    // Eventos do CEP e valor
+    entregaNova.querySelector('.cep-field').addEventListener('blur', preencherEnderecoPorCep);
+    entregaNova.querySelector('.valor-pedido').addEventListener('input', calcularTaxas);
+    entregaNova.querySelector('.tipo_pagamento').addEventListener('change', calcularTaxas);
+});
+
+// PREENCHER ENDEREÇO PELO CEP
+function preencherEnderecoPorCep(e) {
+    const cep = e.target.value.replace(/\D/g, '');
+    if(cep.length !== 8) return;
+    fetch(`https://viacep.com.br/ws/${cep}/json/`)
+        .then(res => res.json())
+        .then(data => {
+            if(data.erro) return alert('CEP não encontrado');
+            const formPedido = e.target.closest('.formPedido');
+            formPedido.querySelector('input[name="endereco[]"]').value = data.logradouro || '';
+            formPedido.querySelector('input[name="bairro[]"]').value = data.bairro || '';
+            formPedido.querySelector('input[name="cidade[]"]').value = data.localidade || '';
+        });
+}
+
+// CALCULAR TAXAS
+function calcularTaxas() {
+    let totalTaxas = 0;
+    const entregas = document.querySelectorAll('.formPedido');
+    entregas.forEach(entrega => {
+        const valorPedido = parseFloat(entrega.querySelector('.valor-pedido').value.replace(',', '.') || 0);
+        const tipoPagamento = entrega.querySelector('.tipo_pagamento').value;
+        let taxa = (tipoPagamento === 'dinheiro' || tipoPagamento === 'cartao') ? 3.00 : 0;
+        totalTaxas += taxa;
+    });
+    document.getElementById('totalTaxasGeral').innerText = `R$ ${totalTaxas.toFixed(2)}`;
+}
+
+// APLICAR EVENTOS NOS CAMPOS EXISTENTES
+document.querySelectorAll('.cep-field').forEach(input => input.addEventListener('blur', preencherEnderecoPorCep));
+document.querySelectorAll('.valor-pedido').forEach(input => input.addEventListener('input', calcularTaxas));
+document.querySelectorAll('.tipo_pagamento').forEach(select => select.addEventListener('change', calcularTaxas));
+
+// FINALIZAR CHAMADO
+document.getElementById('btnFinalizarChamado').addEventListener('click', () => {
+    alert('Chamado enviado para os motoboys!');
+});
+
+// CHAT FIXO
+const btnAbrirChat = document.getElementById('btnAbrirChat');
+const chatFixo = document.getElementById('chatFixo');
+const btnFecharChat = document.getElementById('btnFecharChat');
+const btnEnviarMensagem = document.getElementById('btnEnviarMensagem');
+const mensagemInput = document.getElementById('mensagemInput');
+const chatConteudo = document.getElementById('chatConteudo');
+
+btnAbrirChat.addEventListener('click', () => chatFixo.style.display = 'flex');
+btnFecharChat.addEventListener('click', () => chatFixo.style.display = 'none');
+btnEnviarMensagem.addEventListener('click', () => {
+    const msg = mensagemInput.value.trim();
+    if(!msg) return;
+    const div = document.createElement('div');
+    div.innerHTML = `<strong>Você:</strong> ${msg}`;
+    chatConteudo.appendChild(div);
+    mensagemInput.value = '';
+    chatConteudo.scrollTop = chatConteudo.scrollHeight;
+});
+</script>
+
+</body>
+</html>

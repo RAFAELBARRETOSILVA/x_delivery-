@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X DELIVERY | TERMINAL DE COMANDO MASTER</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="../../frontend/css/dashboard.css">
+    <style>
+        .screen { display: none; width: 100%; height: 100%; overflow-y: auto; }
+        .screen.active { display: block !important; animation: slideUp 0.4s ease-out; }
+        .sub-screen { display: none; width: 100%; }
+        .sub-screen.active { display: block !important; }
+        .preview-doc { width: 140px; height: 80px; background: #eee; border: 1px solid #ccc; object-fit: contain; border-radius: 4px; }
+        #map-container { width: 100%; height: calc(100vh - 180px); border-radius: 12px; }
+        .status-badge { padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+        .status-pendente { background: #fef3c7; color: #92400e; }
+        .status-rota { background: #dbeafe; color: #1e40af; }
+        .status-ativa { background: #dcfce7; color: #166534; }
+        .status-bloqueado { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+
+   
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <img src="../../frontend/img/perfil.png" alt="X">
+            <div class="brand-info">
+                <h3>TERMINAL X-BOX</h3>
+               <div id="relogio-digital">00:00:00</div>
+        </div>
+</div>
+        <nav class="nav-group">
+            <div class="nav-item active" onclick="switchTab('dash', this)">📊 DASHBOARD MASTER</div>
+            <div class="nav-item" onclick="switchTab('pedidos', this)">📦 PEDIDOS EM TEMPO REAL</div>
+            <div class="nav-item" onclick="switchTab('mapa', this)">📍 RASTREAMENTO LOGÍSTICO</div>
+            <div class="nav-item" onclick="switchTab('lojas', this)">🏪 GERENCIAR LOJAS</div>
+            <div class="nav-item" onclick="switchTab('motoboys', this)">🛵 CONTROLE DE MOTOBOYS</div>
+            <div class="nav-item" onclick="switchTab('representantes', this)">👔 REPRESENTANTES</div>
+            <div class="nav-item" onclick="switchTab('config', this)">⚙️ CONFIGURAÇÕES/FINANCEIRO </div>
+        </nav>
+        <div style="padding: 20px;">
+            <button onclick="window.location.href='login_admin.html'" id="btn-desconectar">DESCONECTAR</button>
+        </div>
+    </aside>
+
+    <main class="viewport">
+        
+        <section id="dash" class="screen active">
+            <h2 class="title-terminal">📊 RESUMO_OPERACIONAL</h2>
+            <div class="grid-stats">
+                <div class="card"><h4>Pedidos Hoje</h4><p id="st-total">0</p></div>
+                <div class="card"><h4>Pendentes</h4><p id="st-pend">0</p></div>
+                <div class="card"><h4>Em Rota</h4><p id="st-rota">0</p></div>
+                <div class="card"><h4>Lojas Online</h4><p id="st-lojas-on">0</p></div>
+                <div class="card"><h4>Motoboys Online</h4><p id="st-motos-on">0</p></div>
+                <div class="card"><h4>Receita Bruta</h4><p id="st-cash">R$ 0,00</p></div>
+            </div>
+            <div class="section-title">📡 MONITORAMENTO_RÁPIDO</div>
+            <div class="table-container">
+                <table class="table-res">
+                    <thead><tr><th>HORA</th><th>LOJA</th><th>STATUS</th><th>VALOR</th></tr></thead>
+                    <tbody id="lista-feed-dash"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="pedidos" class="screen">
+            <h2 class="title-terminal">📦 MONITORAMENTO_DE_PEDIDOS</h2>
+            <div class="sub-nav">
+                <button class="btn-action active" onclick="switchSubTabSub('ped-disponiveis', this, 'pedidos')">DISPONÍVEIS</button>
+                <button class="btn-action" onclick="switchSubTabSub('ped-andamento', this, 'pedidos')">EM ANDAMENTO</button>
+                <button class="btn-action" onclick="switchSubTabSub('ped-finalizados', this, 'pedidos')">FINALIZADOS</button>
+                <button class="btn-action" onclick="switchSubTabSub('ped-cancelados', this, 'pedidos')">CANCELADOS</button>
+            </div>
+
+            <div id="ped-disponiveis" class="sub-screen active">
+                <div class="table-container">
+                    <table class="table-res">
+                        <thead><tr><th>HORA</th><th>ID</th><th>LOJA</th><th>STATUS</th><th>VALOR</th><th>AÇÕES</th></tr></thead>
+                        <tbody id="lista-pedidos-disponiveis"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="ped-andamento" class="sub-screen">
+                <div class="table-container">
+                    <table class="table-res">
+                        <thead><tr><th>HORA</th><th>MOTOBOY</th><th>LOJA</th><th>STATUS</th><th>VALOR</th><th>AÇÕES</th></tr></thead>
+                        <tbody id="lista-pedidos-andamento"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="ped-finalizados" class="sub-screen">
+                <div class="table-container">
+                    <table class="table-res">
+                        <thead><tr><th>ID</th><th>LOJA</th><th>MOTOBOY</th><th>TOTAL</th><th>STATUS</th></tr></thead>
+                        <tbody id="lista-pedidos-finalizados"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="ped-cancelados" class="sub-screen">
+                <div class="table-container">
+                    <table class="table-res">
+                        <thead><tr><th>ID</th><th>LOJA</th><th>MOTIVO</th><th>VALOR</th><th>STATUS</th></tr></thead>
+                        <tbody id="lista-pedidos-cancelados"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="mapa" class="screen"><div id="map-container"></div></section>
+
+        <section id="lojas" class="screen">
+            <h2 class="title-terminal">🏪 GESTÃO_DE_ESTABELECIMENTOS</h2>
+            <div class="sub-nav">
+                <button class="btn-action active" onclick="switchSubTabSub('loja-cad', this, 'lojas')">NOVO CADASTRO</button>
+                <button class="btn-action" onclick="switchSubTabSub('loja-liberar', this, 'lojas')">A LIBERAR</button>
+                <button class="btn-action" onclick="switchSubTabSub('loja-bloqueadas', this, 'lojas')">BLOQUEADOS</button>
+                <button class="btn-action" onclick="switchSubTabSub('loja-lista', this, 'lojas')">CADASTRADAS</button>
+            </div>
+            <div id="loja-cad" class="sub-screen active">
+                <div class="card-form">
+                    <form id="form-loja">
+                        <div class="section-title">🖼️ Identidade Visual</div>
+                        <div class="profile-upload">
+                            <img id="pre-logo" src="../../frontend/img/perfil.png" class="preview-img" style="border-radius: 50%;">
+                            <input type="file" onchange="previewImagem(event, 'pre-logo')">
+                        </div>
+                        <div class="section-title">👤 Dados do Proprietário</div>
+                        <div class="input-row">
+                            <input type="text" id="nome-dono" placeholder="Nome Completo do Proprietário" required>
+                            <input type="text" id="cpf-dono" placeholder="CPF do Proprietário">
+                        </div>
+                        <div class="section-title">🏢 Dados da Empresa</div>
+                        <div class="input-row">
+                            <input type="text" id="nome-fantasia" placeholder="Nome Fantasia" required>
+                            <select id="segmento-loja">
+                                <option value="Lanches">🍔 Lanchonetes</option>
+                                <option value="Pizza">🍕 Restaurante / Pizzaria</option>
+                                <option value="Adega">🍺 Adega / Bebidas</option>
+                                <option value="Farmacia">💊 Farmácia</option>
+                                <option value="Mercado">🛒 Mercado / Conveniência</option>
+                            </select>
+                        </div>
+                        <div class="input-row" style="margin-top:10px;">
+                            <input type="text" id="whats-loja" placeholder="WhatsApp (DDD+Número)" required>
+                            <input type="text" id="tel-loja" placeholder="Telefone Comercial">
+                        </div>
+                        <div class="section-title">📍 Localização</div>
+                        <div class="input-row" style="display: grid; grid-template-columns: 140px 1fr 100px; gap: 10px;">
+                            <input type="text" id="cep-loja" placeholder="CEP" onblur="buscarCEP(this.value, 'rua-loja')">
+                            <input type="text" id="rua-loja" placeholder="Endereço">
+                            <input type="text" id="num-loja" placeholder="Nº">
+                        </div>
+                        <div class="section-title">🔐 Acesso Master da Loja</div>
+                        <div class="input-row">
+                            <input type="email" id="email-loja" placeholder="E-mail (Login)" required>
+                            <input type="text" id="senha-loja" placeholder="Senha Provisória">
+                        </div>
+                        <button type="submit" class="btn-save">CADASTRAR ESTABELECIMENTO 🚀</button>
+                    </form>
+                </div>
+            </div>
+            <div id="loja-liberar" class="sub-screen"><div class="table-container"><table class="table-res"><thead><tr><th>LOJA</th><th>CNPJ/CPF</th><th>DATA</th><th>AÇÃO</th></tr></thead><tbody id="lista-lojas-pendentes"></tbody></table></div></div>
+            <div id="loja-bloqueadas" class="sub-screen"><div class="table-container"><table class="table-res"><thead><tr><th>LOJA</th><th>MOTIVO</th><th>DATA</th><th>AÇÃO</th></tr></thead><tbody id="lista-lojas-bloqueadas"></tbody></table></div></div>
+            <div id="loja-lista" class="sub-screen"><div class="table-container"><table class="table-res"><thead><tr><th>LOJA</th><th>CONTATO</th><th>SALDO</th><th>AÇÃO</th></tr></thead><tbody id="lista-lojas-geral"></tbody></table></div></div>
+        </section>
+
+        <section id="motoboys" class="screen">
+            <h2 class="title-terminal">🛵 CONTROLE_DE_MOTOBOYS</h2>
+            <div class="sub-nav">
+                <button class="btn-action active" onclick="switchSubTabSub('moto-cad', this, 'motoboys')">CADASTRO</button>
+                <button class="btn-action" onclick="switchSubTabSub('moto-liberar', this, 'motoboys')">A LIBERAR</button>
+                <button class="btn-action" onclick="switchSubTabSub('moto-bloqueados', this, 'motoboys')">BLOQUEADOS</button>
+                <button class="btn-action" onclick="switchSubTabSub('moto-lista', this, 'motoboys')">FROTA</button>
+            </div>
+            <div id="moto-cad" class="sub-screen active">
+                <div class="card-form">
+                    <form id="form-moto">
+                        <div class="section-title">👤 Dados Pessoais</div>
+                        <div class="input-row">
+                            <input type="text" id="nome-moto" placeholder="Nome Completo" required>
+                            <input type="text" id="cpf-moto" placeholder="CPF">
+                        </div>
+                        <div class="input-row">
+                            <input type="text" id="whats-moto" placeholder="WhatsApp" required>
+                            <input type="text" id="cep-moto" placeholder="CEP" onblur="buscarCEP(this.value, 'end-moto')">
+                        </div>
+                        <input type="text" id="end-moto" placeholder="Endereço Residencial Completo" style="margin-bottom:20px;">
+
+                        <div class="section-title">💰 Dados para Pagamento (PIX)</div>
+                        <div class="input-row">
+                            <select id="moto-tipo-pix">
+                                <option value="cpf">CPF</option>
+                                <option value="celular">Celular</option>
+                                <option value="email">E-mail</option>
+                                <option value="aleatoria">Chave Aleatória</option>
+                            </select>
+                            <input type="text" id="moto-chave-pix" placeholder="Sua Chave PIX">
+                        </div>
+                        <input type="text" id="moto-banco" placeholder="Nome do Banco (Ex: Nubank, Itaú)">
+
+                        <div class="section-title">🏍️ Veículo e CNH</div>
+                        <div class="input-row">
+                            <input type="text" id="placa-moto" placeholder="Placa" required>
+                            <input type="text" id="marca-moto" placeholder="Modelo">
+                        </div>
+                        <div class="input-row">
+                            <input type="text" id="renavam-moto" placeholder="RENAVAM">
+                            <input type="text" id="cnh-numero" placeholder="Nº Registro CNH">
+                        </div>
+
+                        <div class="section-title">🔐 Acesso</div>
+                        <div class="input-row">
+                            <input type="email" id="email-moto" placeholder="E-mail (Login)">
+                            <input type="password" id="senha-moto" placeholder="Senha">
+                        </div>
+                        <button type="submit" class="btn-save">CADASTRAR MOTOBOY PROFISSIONAL 🛵</button>
+                    </form>
+                </div>
+            </div>
+            <div id="moto-liberar" class="sub-screen"><div class="table-container"><table class="table-res"><thead><tr><th>NOME</th><th>PLACA</th><th>DOCUMENTOS</th><th>AÇÃO</th></tr></thead><tbody id="lista-motos-pendentes"></tbody></table></div></div>
+            <div id="moto-lista" class="sub-screen"><div class="table-container"><table class="table-res"><thead><tr><th>NOME</th><th>CONTATO</th><th>PLACA</th><th>STATUS</th><th>AÇÃO</th></tr></thead><tbody id="lista-motos-geral"></tbody></table></div></div>
+        </section>
+ <section id="representantes" class="screen">
+    <h2 class="title-terminal">👔 GESTÃO_DE_REPRESENTANTES_COMERCIAIS</h2>
+    
+    <div class="sub-nav">
+        <button class="btn-action active" onclick="switchSubTabSub('rep-cad', this, 'representantes')">NOVO CADASTRO</button>
+        <button class="btn-action" onclick="switchSubTabSub('rep-lista', this, 'representantes')">VER TODOS</button>
+    </div>
+
+    <div id="rep-cad" class="sub-screen active">
+        <div class="card-form">
+            <form id="form-rep">
+                <div class="section-title">👤 Informações Pessoais</div>
+                <div class="input-row">
+                    <input type="text" id="nome-rep" placeholder="Nome Completo" required>
+                    <input type="text" id="cpf-rep" placeholder="CPF">
+                </div>
+                <div class="input-row" style="margin-top:10px;">
+                    <input type="text" id="whats-rep" placeholder="WhatsApp (Comunicação Direta)" required>
+                    <input type="text" id="end-rep" placeholder="Endereço Residencial">
+                </div>
+
+                <div class="section-title">📍 Localização e Área de Atuação</div>
+                <div class="input-row" style="display: grid; grid-template-columns: 140px 1fr 100px; gap: 10px;">
+                    <input type="text" id="cep-rep" placeholder="CEP" onblur="buscarCEP(this.value, 'rua-rep')">
+                    <input type="text" id="rua-rep" placeholder="Rua / Avenida">
+                    <input type="text" id="num-rep" placeholder="Nº">
+                </div>
+                <div class="input-row" style="margin-top:10px;">
+                    <input type="text" id="cidade-rep" placeholder="Cidade Sede">
+                    <input type="text" id="regiao-rep" placeholder="Região / Bairros de Atuação">
+                </div>
+
+                <div class="section-title">🎭 Função e Permissões no Terminal</div>
+                <div class="input-row">
+                    <select id="funcao-rep">
+                        <option value="Loja">🏪 Captação de Novos Estabelecimentos</option>
+                        <option value="Moto">🛵 Recrutamento de Motoboys</option>
+                        <option value="Marketing">📢 Divulgação e Tráfego</option>
+                        <option value="TI">💻 Suporte Técnico e TI</option>
+                        <option value="Gerente">👔 Gerente Regional (Acesso Total)</option>
+                    </select>
+                    <div class="permission-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 11px; background: #f9fafb; padding: 10px; border-radius: 10px; border: 1px solid var(--border);">
+                        <label><input type="checkbox" checked> 🛵 Ver Motoboys</label>
+                        <label><input type="checkbox"> 🏪 Bloquear Lojas</label>
+                        <label><input type="checkbox"> 💰 Add Crédito</label>
+                        <label><input type="checkbox"> ⚙️ Ver Financeiro</label>
+                    </div>
+                </div>
+
+                <div class="section-title">🔐 Credenciais de Acesso</div>
+                <div class="input-row">
+                    <input type="email" id="email-rep" placeholder="E-mail (Login do Representante)" required>
+                    <input type="password" id="senha-rep" placeholder="Senha de Acesso">
+                </div>
+
+                <button type="submit" class="btn-save" style="width:100%; margin-top:20px;">SALVAR REPRESENTANTE NO TIME 👔</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="rep-lista" class="sub-screen">
+        <div class="table-container">
+            <table class="table-res">
+                <thead>
+                    <tr>
+                        <th>NOME</th>
+                        <th>FUNÇÃO</th>
+                        <th>REGIÃO</th>
+                        <th>CONTATO</th>
+                        <th>STATUS</th>
+                        <th>AÇÕES</th>
+                    </tr>
+                </thead>
+                <tbody id="lista-representantes-geral">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+
+      <section id="config" class="screen">
+    <h2 class="title-terminal">⚙️ GESTÃO_FINANCEIRA_BAURU_v6.0</h2>
+    
+    <div class="sub-nav">
+        <button class="btn-action active" onclick="switchSubTabSub('conf-taxas', this, 'config')">TABELA DE TAXAS</button>
+        <button class="btn-action" onclick="switchSubTabSub('conf-recargas', this, 'config')">RECARGAS / SALDO</button>
+        <button class="btn-action" onclick="switchSubTabSub('conf-saques', this, 'config')">PAGAMENTOS</button>
+    </div>
+
+    <div id="conf-taxas" class="sub-screen active">
+        
+        <div class="card-form" style="margin-bottom: 20px; padding: 15px; border-left: 5px solid #3498db; background: #ebf5fb;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <h3 style="margin: 0; color: #2980b9;">🌧️ ACIONAR TAXA DE CHUVA (+20%)</h3>
+                    <p style="margin: 3px 0 0; font-size: 11px; color: #5dade2;">Ao ligar, o sistema aplicará automaticamente os valores da coluna "Total Chuva".</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="btn-taxa-chuva" onchange="toggleTaxaChuva()">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="table-container">
+    <table class="table-res" id="tabela-taxas-bauru">
+        <thead style="background:#f1a100; color:#000;">
+            <tr>
+                <th>RANGE (KM)</th>
+                <th>S/ RETORNO (BASE)</th>
+                <th>C/ RETORNO (BASE)</th>
+                <th style="background: #2980b9; color: #fff;">TOTAL S/R (CHUVA)</th>
+                <th style="background: #2980b9; color: #fff;">TOTAL C/R (CHUVA)</th>
+                <th>AÇÃO</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr data-row="1">
+                <td><b>0 a 1,5 km</b></td>
+                <td><input type="number" step="0.01" value="8.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="9.50" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 10,20</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 11,40</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="2">
+                <td><b>1,5 a 3 km</b></td>
+                <td><input type="number" step="0.01" value="9.00" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="10.10" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 10,80</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 12,12</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="3">
+                <td><b>3 a 4,5 km</b></td>
+                <td><input type="number" step="0.01" value="9.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="10.70" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 11,40</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 12,84</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="4">
+                <td><b>4,5 a 6 km</b></td>
+                <td><input type="number" step="0.01" value="10.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="11.90" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 12,60</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 14,28</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="5">
+                <td><b>6 a 7,5 km</b></td>
+                <td><input type="number" step="0.01" value="11.00" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="12.50" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 13,20</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 15,00</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="6">
+                <td><b>7,5 a 9 km</b></td>
+                <td><input type="number" step="0.01" value="11.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="13.10" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 13,80</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 15,72</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="7">
+                <td><b>9 a 12 km</b></td>
+                <td><input type="number" step="0.01" value="14.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="16.70" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 17,40</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 20,04</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="8">
+                <td><b>12 a 15 km</b></td>
+                <td><input type="number" step="0.01" value="17.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="20.30" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 21,00</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 24,36</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="9">
+                <td><b>15 a 18 km</b></td>
+                <td><input type="number" step="0.01" value="20.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="23.90" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 24,60</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 28,68</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="10">
+                <td><b>18 a 21 km</b></td>
+                <td><input type="number" step="0.01" value="23.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="27.50" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 28,20</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 33,00</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="11">
+                <td><b>21 a 24 km</b></td>
+                <td><input type="number" step="0.01" value="26.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="31.10" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 31,80</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 37,32</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+            <tr data-row="12">
+                <td><b>24 a 28 km</b></td>
+                <td><input type="number" step="0.01" value="30.50" oninput="calcularTudo(this)"></td>
+                <td><input type="number" step="0.01" value="35.90" oninput="calcularTudo(this)"></td>
+                <td class="chuva-sr" style="font-weight:bold; color:#2980b9;">R$ 36,60</td>
+                <td class="chuva-cr" style="font-weight:bold; color:#2980b9;">R$ 43,08</td>
+                <td><button class="btn-action" onclick="salvarLinha(this)">OK</button></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+    </div>
+
+    <div id="conf-recargas" class="sub-screen">
+        <div class="card-form">
+            <div class="section-title">💰 Recargas e Ajustes de Saldo</div>
+            <div class="input-row">
+                <select id="recarga-tipo">
+                    <option value="loja">🏪 Loja / Estabelecimento</option>
+                    <option value="motoboy">🛵 Motoboy / Piloto</option>
+                </select>
+                <select id="recarga-operacao">
+                    <option value="add">➕ Acrescentar</option>
+                    <option value="sub">➖ Retirar (Ajuste)</option>
+                </select>
+            </div>
+            <div class="input-row" style="margin-top:15px;">
+                <select id="recarga-destino"><option>Selecione o Nome...</option></select>
+                <input type="number" id="recarga-valor" placeholder="Valor R$ 0,00">
+            </div>
+            <button class="btn-save" style="width:100%; margin-top:20px;">ATUALIZAR SALDO</button>
+        </div>
+    </div>
+
+    <div id="conf-saques" class="sub-screen">
+        <div class="card-form">
+            <div class="section-title">💸 Pagar Motoboy (Saque)</div>
+            <div class="input-row">
+                <select id="pag-moto-nome" onchange="mostrarPix(this.value)">
+                    <option value="">Selecione o Motoboy...</option>
+                </select>
+                <input type="text" id="pag-moto-pix" placeholder="Chave PIX" readonly style="background:#f1f1f1;">
+            </div>
+            <div class="input-row" style="margin-top:15px;">
+                <input type="number" id="pag-moto-valor" placeholder="Valor do Saque">
+                <input type="date" id="pag-moto-data">
+            </div>
+            <button class="btn-save" style="width:100%; margin-top:20px; background:#2563eb;">CONFIRMAR PAGAMENTO ✅</button>
+        </div>
+    </div>
+</section>
+    </main>
+
+ <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../../frontend/js/dash.js"></script>
+
+<script>
+        let map;
+        function switchTab(id, btn) {
+            document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const t = document.getElementById(id);
+            if(t) { t.style.display = 'block'; setTimeout(() => t.classList.add('active'), 10); btn.classList.add('active'); }
+            if(id === 'mapa' && map) setTimeout(() => map.invalidateSize(), 400);
+        }
+        function atualizarRelogio() {
+    const agora = new Date();
+    const h = String(agora.getHours()).padStart(2, '0');
+    const m = String(agora.getMinutes()).padStart(2, '0');
+    const s = String(agora.getSeconds()).padStart(2, '0');
+
+    document.getElementById('relogio-digital').innerText = `${h}:${m}:${s}`;
+}
+
+setInterval(atualizarRelogio, 1000);
+atualizarRelogio();
+        function switchSubTabSub(subId, btn, sectionId) {
+            const sec = document.getElementById(sectionId);
+            sec.querySelectorAll('.sub-screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
+            sec.querySelectorAll('.sub-nav .btn-action').forEach(b => b.classList.remove('active'));
+            const target = document.getElementById(subId);
+            if(target) { target.style.display = 'block'; setTimeout(() => target.classList.add('active'), 10); btn.classList.add('active'); }
+        }
+        function previewImagem(e, id) {
+            const r = new FileReader();
+            r.onload = () => { document.getElementById(id).src = r.result; };
+            if(e.target.files[0]) r.readAsDataURL(e.target.files[0]);
+        }
+        async function buscarCEP(cep, campoRua) {
+            const c = cep.replace(/\D/g, '');
+            if(c.length !== 8) return;
+            const res = await fetch(`https://viacep.com.br/ws/${c}/json/`);
+            const data = await res.json();
+            if(!data.erro) document.getElementById(campoRua).value = data.logradouro;
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            map = L.map('map-container').setView([-22.3145, -49.0587], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        });
+    </script>
+</body>
+</html>

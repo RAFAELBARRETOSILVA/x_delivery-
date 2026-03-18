@@ -1,0 +1,348 @@
+/* ==========================================
+   VARIÁVEIS GLOBAIS
+========================================== */
+:root {
+    --bg-dark: #05070a;
+    --glass: rgba(20, 20, 25, 0.95);
+    --neon: #31f031;
+    --text: #f0f0f0;
+    --border: rgba(255, 255, 255, 0.08);
+    --red: #ff4d4d;
+    --blue: #007bff;
+}
+
+* { box-sizing: border-box; outline: none; }
+
+body, html {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: var(--bg-dark);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+}
+
+/* ==========================================
+   LAYOUT PRINCIPAL
+========================================== */
+.container-painel {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+}
+
+.sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: #040507;
+    border-right: 1px solid var(--border);
+    box-shadow: 2px 0 15px rgba(49, 240, 49, 0.1);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 15px;
+    z-index: 300;
+}
+
+.painel-xdelivery {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    position: relative;
+}
+
+/* ==========================================
+   PERFIL E STATUS (SIDEBAR)
+========================================== */
+.perfil { text-align: center; margin-bottom: 20px; }
+
+.perfil img {
+    width: 85px;
+    height: 85px;
+    border-radius: 12px;
+    border: 2px solid var(--neon);
+    box-shadow: 0 0 15px var(--neon);
+    object-fit: cover;
+    margin-bottom: 12px;
+}
+
+.perfil h3 { margin: 8px 0; font-size: 17px; color: var(--neon); }
+
+#relogio-digital {
+    font-size: 14px;
+    color: var(--neon);
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+#saldoCredito {
+    display: block;
+    background: rgba(49, 240, 49, 0.05);
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.btn-group-vertical button {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .3s;
+    margin-bottom: 10px;
+}
+
+.btn-on { background: var(--neon); color: #000; box-shadow: 0 0 10px var(--neon); }
+.btn-off { background: #111; color: #666; border: 1px solid #222; }
+.btn-off:not(:disabled) { background: var(--red); color: white; }
+
+/* ==========================================
+   MENU SUPERIOR
+========================================== */
+.menu-superior {
+    height: 60px;
+    background: #0d1117;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+}
+
+.menu-abas { display: flex; gap: 10px; list-style: none; margin: 0; padding: 0; }
+
+.menu-abas li {
+    padding: 10px 18px;
+    cursor: pointer;
+    font-weight: bold;
+    color: #888;
+    border-radius: 6px;
+    transition: .3s;
+}
+
+.menu-abas li.active, .menu-abas li:hover {
+    color: var(--neon);
+    background: rgba(49, 240, 49, 0.1);
+    box-shadow: inset 0 0 5px rgba(49, 240, 49, 0.2);
+}
+
+/* ==========================================
+   ABAS
+========================================== */
+.tab-content { flex: 1; display: none; flex-direction: column; overflow-y: auto; }
+.tab-content.active { display: flex; }
+
+/* ==========================================
+   MAPA DINÂMICO
+========================================== */
+.mapa-container {
+    flex: 1;
+    width: 100%;
+    position: relative;
+    transition: flex 0.4s ease-in-out;
+}
+
+#map { width: 100%; height: 100%; background: #0d1117; border-bottom: 1px solid var(--border); }
+
+#containerPedidosRecentes {
+    height: 250px;
+    background: #080a0d;
+    border-top: 2px solid var(--neon);
+    padding: 15px;
+    overflow-y: auto;
+}
+
+.x-table { width: 100%; border-collapse: collapse; }
+.x-table th { text-align: left; padding: 12px; color: #666; border-bottom: 1px solid #222; font-size: 13px; }
+.x-table td { padding: 12px; border-bottom: 1px solid #111; font-size: 14px; }
+.status.pago { color: var(--neon); }
+.status.pendente { color: var(--red); }
+
+/* ==========================================
+   MONTAR ENTREGA
+========================================== */
+.form-container { padding: 25px; max-width: 900px; margin: 0 auto; }
+
+.formPedido {
+    position: relative;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    background: var(--glass);
+    box-shadow: 0 0 15px var(--neon);
+}
+
+.pedido-header {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+    color: var(--neon);
+    font-weight: bold;
+}
+
+.btn-remove-entrega {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 0 8px;
+}
+
+.input-group-row { display: flex; gap: 12px; margin-bottom: 12px; }
+.input-group-row input, .input-group-row select {
+    flex: 1;
+    background: #000;
+    border: 1px solid #222;
+    padding: 12px;
+    color: #fff;
+    border-radius: 8px;
+    transition: .3s;
+}
+.input-group-row input:focus, .input-group-row select:focus {
+    border-color: var(--neon); 
+    box-shadow: 0 0 5px var(--neon);
+}
+
+.taxa_entrega_input { color: var(--neon) !important; font-weight: bold; background: #0a0c10 !important; }
+
+/* RESUMO E BOTÕES FINAIS */
+.resumo-chamado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border: 1px solid var(--neon);
+    border-radius: 12px;
+    margin-top: 15px;
+    background: var(--glass);
+}
+
+.total-info strong { font-size: 24px; color: var(--neon); margin-left: 10px; }
+
+.btn-blue { background: var(--blue); color: #fff; border: none; padding: 15px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; box-shadow: 0 0 10px var(--blue); }
+.btn-green { background: var(--neon); color: #000; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-weight: bold; box-shadow: 0 0 15px var(--neon); }
+
+/* ==========================================
+   ABA FINANCEIRO
+========================================== */
+#abaComprarCredito .form-container {
+    max-width: 850px;
+    padding: 20px;
+}
+
+/* Wallet Card */
+.wallet-card {
+    background: linear-gradient(135deg, #0d1117 0%, #05070a 100%);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--neon);
+    padding: 25px;
+    border-radius: 15px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+.wallet-card::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(49, 240, 49, 0.05) 0%, transparent 70%);
+}
+.wallet-label { font-size: 12px; text-transform: uppercase; letter-spacing: 3px; color: var(--neon); margin-bottom: 12px; display: block; font-weight: 800; }
+.wallet-value { font-size: 42px; font-weight: 900; color: #fff; font-family: 'Inter', sans-serif; text-shadow: 0 0 20px rgba(49,240,49,0.4); }
+
+/* Pagamento Grid */
+.pagamento-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+.method-btn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    padding: 30px 20px;
+    border-radius: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+}
+.method-btn:hover {
+    background: rgba(49, 240, 49, 0.08);
+    border-color: var(--neon);
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 209, 102, 0.1);
+}
+.method-btn i { font-size: 32px; margin-bottom: 15px; display: block; }
+.method-btn span { font-size: 14px; font-weight: 800; letter-spacing: 1px; color: #fff; display:block; text-transform: uppercase;}
+.btn-pix-style i { color: var(--neon); text-shadow: 0 0 10px var(--neon); }
+.btn-boleto-style i { color: #3498db; text-shadow: 0 0 10px #3498db; }
+
+/* Form Recarga */
+.recarga-form-box { background: #080a0d; border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-top: 20px; }
+.input-money-wrapper input { height: 50px; font-size: 20px; text-align: center; border: 1px solid #222; background:#000; color: var(--neon); font-weight:bold; }
+
+/* Extrato */
+.extrato-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #444;
+    letter-spacing: 2px;
+    margin: 30px 0 15px;
+    padding-left: 5px;
+    border-left: 3px solid var(--neon);
+}
+
+/* ==========================================
+   CHAT FIXO
+========================================== */
+.chat-fixo-min {
+    position: fixed;
+    left: 280px;
+    bottom: 24px;
+    width: 55px;
+    height: 55px;
+    background: var(--neon);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 400;
+    font-size: 24px;
+    color: #000;
+    box-shadow: 0 0 15px var(--neon);
+}
+
+.chat-fixo {
+    position: fixed;
+    left: 280px;
+    bottom: 24px;
+    width: 320px;
+    height: 400px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    display: flex;
+    flex-direction: column;
+    z-index: 401;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+}
+
+.chat-header { padding: 15px; background: rgba(0,0,0,0.5); display:flex; justify-content:space-between; border-radius:15px 15px 0 0; border-bottom:1px solid var(--border);}
+.chat-conteudo { flex:1; padding:15px; overflow-y:auto; }
+.chat-footer { padding:10px; display:flex; gap:5px; background: rgba(0,0,0,0.2); border-radius:0 0 15px 15px;}
+.chat-footer input { flex:1; background:#000; border:1px solid #222; padding:10px; color:#fff; border-radius:6px;}
+.chat-footer button { background:var(--neon); border:none; padding:10px; border-radius:6px; cursor:pointer;}
